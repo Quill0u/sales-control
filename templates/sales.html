@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Продажи{% endblock %}
+
+{% block content %}
+<h1>Продажи</h1>
+
+<form method="POST" action="{{ url_for('sales_add') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>
+        Менеджер:
+        <select name="manager_id" required>
+            <option value="">— выберите —</option>
+            {% for m in managers %}
+                <option value="{{ m.id }}">{{ m.name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        Дата:
+        <input type="date" name="sale_date" required>
+    </label>
+    <label>
+        Сумма:
+        <input type="text" name="amount" placeholder="15000,00" required>
+    </label>
+    <label>
+        Комментарий:
+        <input type="text" name="comment" maxlength="200" placeholder="необязательно">
+    </label>
+    <button type="submit">Добавить</button>
+</form>
+
+<form method="GET" action="{{ url_for('sales_list') }}">
+    <label>
+        Менеджер:
+        <select name="manager_id">
+            <option value="">Все</option>
+            {% for m in managers %}
+                <option value="{{ m.id }}" {% if m.id == selected_manager_id %}selected{% endif %}>
+                    {{ m.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+    <button type="submit">Фильтровать</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Дата</th>
+            <th>Менеджер</th>
+            <th>Сумма</th>
+            <th>Комментарий</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in sales %}
+        <tr>
+            <td>{{ s.sale_date.strftime('%d.%m.%Y') }}</td>
+            <td>{{ s.manager.name }}</td>
+            <td>{{ s.amount|money }}</td>
+            <td>{{ s.comment or '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">Продаж пока нет</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="pager">
+    {% if page > 1 %}
+        <a href="{{ url_for('sales_list', page=page-1, manager_id=selected_manager_id) }}">← Назад</a>
+    {% endif %}
+    Страница {{ page }} из {{ total_pages }}
+    {% if page < total_pages %}
+        <a href="{{ url_for('sales_list', page=page+1, manager_id=selected_manager_id) }}">Вперёд →</a>
+    {% endif %}
+</div>
+{% endblock %}

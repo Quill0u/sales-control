@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Менеджеры{% endblock %}
+
+{% block content %}
+<h1>Менеджеры</h1>
+
+<form method="POST" action="{{ url_for('managers_add') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="name" placeholder="Имя менеджера" required>
+    <input type="email" name="email" placeholder="email (необязательно)">
+    <button type="submit">Добавить</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Имя</th>
+            <th>Email</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for m in managers %}
+        <tr>
+            <td>{{ m.name }}</td>
+            <td>{{ m.email or '—' }}</td>
+            <td>
+                <form class="inline" method="POST" action="{{ url_for('managers_delete', manager_id=m.id) }}"
+                      onsubmit="return confirm('Удалить менеджера {{ m.name }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="delete-btn">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3">Менеджеров пока нет</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

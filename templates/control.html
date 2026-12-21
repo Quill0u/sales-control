@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Контроль выполнения планов{% endblock %}
+
+{% block content %}
+<h1>Контроль выполнения планов</h1>
+
+<form method="GET" action="{{ url_for('control') }}">
+    <label>
+        Месяц:
+        <input type="month" name="month" value="{{ month }}">
+    </label>
+    <label>
+        Дата анализа:
+        <input type="date" name="analysis_date" value="{{ analysis_date.isoformat() }}">
+    </label>
+    <label>
+        Менеджер:
+        <select name="manager_id">
+            <option value="">Все</option>
+            {% for m in managers %}
+                <option value="{{ m.id }}" {% if m.id == selected_manager_id %}selected{% endif %}>
+                    {{ m.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+    <button type="submit">Показать</button>
+    <a href="{{ url_for('export_csv', month=month) }}" class="btn">Скачать CSV</a>
+</form>
+
+<div class="summary">
+    <p>Итого по выборке: план {{ total_plan|money }}, факт {{ total_fact|money }},
+    {% if overall_percent is not none %}
+        выполнение {{ overall_percent|percent }}
+    {% else %}
+        планы на этот месяц не заданы
+    {% endif %}
+    </p>
+    {% if not month_done %}
+        <p><em>Месяц ещё не завершён: прогноз посчитан по текущей дате.</em></p>
+    {% endif %}
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Менеджер</th>
+            <th>План</th>
+            <th>Факт</th>
+            <th>Выполнение</th>
+            <th>Прогноз</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.manager.name }}</td>
+            <td>{{ r.plan|money }}</td>
+            <td>{{ r.fact|money }}</td>
+            <td>{{ r.percent|percent }}</td>
+            <td>{{ r.forecast|money }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">Нет менеджеров. Добавьте менеджеров и планы на этот месяц.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if rows %}
+<div class="chart-box">
+    <canvas id="factChart" height="90"></canvas>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+    const labels = {{ rows | map(attribute='manager.name') | list | tojson }};
+    const planValues = {{ rows | map(attribute='plan') | list | tojson }};
+    const factValues = {{ rows | map(attribute='fact') | list | tojson }};
+
+    new Chart(document.getElementById('factChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'План', data: planValues, backgroundColor: '#95a5a6' },
+                { label: 'Факт', data: factValues, backgroundColor: '#2c84d6' }
+            ]
+        },
+        options: {
+            scales: { y: { beginAtZero: true } },
+            plugins: { title: { display: true, text: 'План и факт по менеджерам' } }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

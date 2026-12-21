@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Планы{% endblock %}
+
+{% block content %}
+<h1>Планы</h1>
+
+<form method="POST" action="{{ url_for('plans_add') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>
+        Менеджер:
+        <select name="manager_id" required>
+            <option value="">— выберите —</option>
+            {% for m in managers %}
+                <option value="{{ m.id }}">{{ m.name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        Месяц:
+        <input type="month" name="month" required>
+    </label>
+    <label>
+        Сумма:
+        <input type="text" name="amount" placeholder="100000,00" required>
+    </label>
+    <button type="submit">Добавить план</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Менеджер</th>
+            <th>Месяц</th>
+            <th>Сумма</th>
+            <th>Изменить</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in plans %}
+        <tr>
+            <td>{{ p.manager.name }}</td>
+            <td>{{ p.month }}</td>
+            <td>{{ p.amount|money }}</td>
+            <td>
+                <form class="inline" method="POST" action="{{ url_for('plans_edit', plan_id=p.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="month" name="month" value="{{ p.month }}" required>
+                    <input type="text" name="amount" value="{{ '%.2f' % p.amount }}" required>
+                    <button type="submit">Сохранить</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">Планов пока нет</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
